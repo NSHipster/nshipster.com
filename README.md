@@ -228,6 +228,17 @@ with the headers of that path in `_headers`.
 `_headers` doesn't apply to responses that the Worker creates,
 so the Worker adds the security headers from `src/lib/security-headers.ts` itself.
 
+The Worker also serves `mta-sts.nshipster.com`,
+a second custom domain in `wrangler.jsonc`.
+That host serves the [MTA-STS](https://www.rfc-editor.org/rfc/rfc8461) policy
+for mail to `nshipster.com` at `/.well-known/mta-sts.txt`
+and redirects other paths to the same path on `https://nshipster.com`.
+The policy is in `src/lib/mta-sts.ts`.
+Update it before you change the mail provider or MX records,
+because mail servers cache the policy and refuse to deliver to MX hosts it doesn't list.
+Files that `run_worker_first` excludes don't run the Worker on either host,
+so `mta-sts.nshipster.com` serves those files instead of redirecting them.
+
 Requests for static assets are free,
 but every request that runs the Worker counts toward the Workers plan's request limit.
 Each page view runs the Worker once,

@@ -6,7 +6,12 @@
   "name": "nshipster",
   "main": "src/worker.ts",
   "compatibility_date": "2026-09-01",
-  "routes": [{ "pattern": "nshipster.com", "custom_domain": true }],
+  // `mta-sts.nshipster.com` serves the MTA-STS policy for mail to `nshipster.com` from the Worker (`src/lib/mta-sts.ts`).
+  // `run_worker_first` applies to every host, so that host serves the files it excludes instead of redirecting them.
+  "routes": [
+    { "pattern": "nshipster.com", "custom_domain": true },
+    { "pattern": "mta-sts.nshipster.com", "custom_domain": true },
+  ],
   // Keep the workers.dev URL and Preview URLs, which Wrangler enables by default.
   "workers_dev": true,
   "preview_urls": true,
@@ -20,7 +25,8 @@
     "not_found_handling": "none",
     // Requests for pages run the Worker before the static assets,
     // so that it can add per-page `Link` headers and negotiate Markdown versions,
-    // and so that `security.txt` is generated per request with an `Expires` date in the future.
+    // so that `security.txt` is generated per request with an `Expires` date in the future,
+    // and so that requests to `mta-sts.nshipster.com` get the MTA-STS policy or a redirect.
     // Every request that runs the Worker counts toward the Workers plan's request allowance,
     // so each page view is billed; the Workers Free plan allows 100,000 a day.
     // Requests matching a `!` pattern go directly to the static assets, which are free.

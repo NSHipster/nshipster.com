@@ -178,7 +178,7 @@ for (const [from, to] of redirects) {
   if (to.startsWith("/") && !resolve(to)) problems.push(`_redirects: ${from} points to missing ${to}`);
 }
 
-// Requests for pages and `security.txt` run the Worker first, and requests for other files don't.
+// Requests for pages, `security.txt`, and the MTA-STS policy run the Worker first, and requests for other files don't.
 // Cloudflare matches `*` in a `run_worker_first` pattern with any characters, including `/`,
 // and a `!` pattern takes precedence over the others.
 const runWorkerFirst = unstable_readConfig({ config: path.join(ROOT, "wrangler.jsonc") }).assets?.run_worker_first;
@@ -193,8 +193,8 @@ const matches = (pattern: string, pathname: string) =>
 const runsWorker = (pathname: string) =>
   patterns.some((pattern) => !pattern.startsWith("!") && matches(pattern, pathname)) &&
   !patterns.some((pattern) => pattern.startsWith("!") && matches(pattern.slice(1), pathname));
-if (!runsWorker("/.well-known/security.txt")) {
-  problems.push("wrangler.jsonc: /.well-known/security.txt doesn't run the Worker first");
+for (const pathname of ["/.well-known/security.txt", "/.well-known/mta-sts.txt"]) {
+  if (!runsWorker(pathname)) problems.push(`wrangler.jsonc: ${pathname} doesn't run the Worker first`);
 }
 for (const file of walk(DIST)) {
   const relative = path.relative(DIST, file).split(path.sep).join("/");

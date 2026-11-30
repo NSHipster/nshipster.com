@@ -305,6 +305,41 @@ describe("routing", () => {
   });
 });
 
+describe("mta-sts.nshipster.com", () => {
+  let mtaSts: PreviewServer;
+  beforeAll(async () => {
+    mtaSts = await startPreview("mta-sts.nshipster.com");
+  });
+  afterAll(async () => {
+    await mtaSts?.close();
+  });
+  const fetchMtaSts = (pathname: string, init: RequestInit = {}) =>
+    fetch(new URL(pathname, mtaSts.url), { ...init, redirect: "manual" });
+
+  it("serves the MTA-STS policy bytes from the Worker", async () => {
+    const response = await fetchMtaSts("/.well-known/mta-sts.txt");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("text/plain");
+    expect(Buffer.from(await response.arrayBuffer()).toString("latin1")).toBe(
+      "version: STSv1\r\nmode: enforce\r\nmx: aspmx.l.google.com\r\nmx: *.aspmx.l.google.com\r\nmax_age: 86400\r\n",
+    );
+
+    const head = await fetchMtaSts("/.well-known/mta-sts.txt", { method: "HEAD" });
+    expect(head.status).toBe(200);
+    expect(await head.text()).toBe("");
+  });
+
+  it("redirects pages to the site", async () => {
+    const response = await fetchMtaSts("/nscache");
+    expect(response.status).toBe(301);
+    expect(response.headers.get("location")).toBe("https://nshipster.com/nscache");
+  });
+
+  it("leaves the policy path on the site missing", async () => {
+    expect((await fetch(url("/.well-known/mta-sts.txt"), { redirect: "manual" })).status).toBe(404);
+  });
+});
+
 describe("pages", () => {
   it("includes the article author's Twitter handle", async () => {
     const html = await (await fetch(url("/replay/"))).text();
