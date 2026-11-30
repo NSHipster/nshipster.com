@@ -34,6 +34,7 @@ export function transformHTML(html: string, options: TransformOptions = {}): str
   secureCrossOriginLinks(tree);
   transformAppleTrademarks(tree);
   removeEmptyTableHeaders(tree);
+  wrapTables(tree);
   transformPlaceholderTokens(tree);
   transformCodeSymbols(tree);
   // Covers code in `{::nomarkdown}` blocks, which skip the Markdown processor's plugins.
@@ -123,6 +124,33 @@ function removeEmptyTableHeaders(tree: Root): void {
     const head = select("thead", table);
     if (!head || toString(head).replaceAll(EMPTY_HEADER, "").trim() !== "") continue;
     table.children = table.children.filter((child) => child !== head);
+  }
+}
+
+/**
+ * Puts each table, except tables in other tables, in a container
+ * that scrolls sideways when the table is wider than a narrow column.
+ */
+function wrapTables(tree: Root): void {
+  for (const table of selectAll("table", tree)) {
+    if (isInside(tree, table, "table")) continue;
+    const parent = parents!.get(table)!;
+    const wrapper: Element = {
+      type: "element",
+      tagName: "div",
+      properties: { className: ["table-scroll"] },
+      children: [table],
+    };
+    parent.children[parent.children.indexOf(table)] = wrapper;
+    parents!.set(wrapper, parent);
+    parents!.set(table, wrapper);
+  }
+  parents = undefined;
+  // Sibling selectors in articles' styles, such as `h3 + table`, select the container's table instead.
+  for (const style of selectAll("style", tree)) {
+    for (const child of style.children) {
+      if (child.type === "text") child.value = child.value.replace(/([+~])\s*table\b/g, "$1 .table-scroll > table");
+    }
   }
 }
 

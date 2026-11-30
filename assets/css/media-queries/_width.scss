@@ -91,6 +91,29 @@
 }
 
 @media screen and (max-width: 960px) {
+  // Columns are at least as wide as their longest word,
+  // and a table that is then wider than the column scrolls sideways.
+  table {
+    table-layout: auto;
+  }
+
+  // Headers sized to their text need space between them.
+  thead th,
+  tbody th {
+    padding-left: 0.5em;
+    padding-right: 0.5em;
+  }
+
+  .table-scroll {
+    display: block;
+    overflow-x: auto;
+    margin: 2em 0;
+
+    > table {
+      margin: 0;
+    }
+  }
+
   .narrow-break {
     display: inline;
   }

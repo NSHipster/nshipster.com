@@ -31,38 +31,40 @@ const lastReview = (post: (typeof posts)[number]) => {
     which version of Swift it’s targeting:
   </p>
 
-  <table id="status">
-    <caption>
-      “t.b.c.” indicates that an article has not yet been translated to Swift<br />
-      “n/a” notes that a Swift translation would not be useful or appropriate.
-    </caption>
-    <thead>
-      <tr>
-        <th>Article</th>
-        <th>Swift Version</th>
-        <th>Last Review</th>
-      </tr>
-    </thead>
-    <tbody>
-      {
-        posts.map((post) => (
-          <tr>
-            <td>
-              <a href={post.data.url} set:html={camelBreak(post.data.title)} />
-            </td>
-            <td class="version">
-              {post.data.status?.swift === "n/a" ? (
-                <em>n/a</em>
-              ) : post.data.status?.swift === "t.b.c." ? (
-                <strong>t.b.c.</strong>
-              ) : (
-                post.data.status?.swift
-              )}
-            </td>
-            <td set:html={lastReview(post)} />
-          </tr>
-        ))
-      }
-    </tbody>
-  </table>
+  <div class="table-scroll">
+    <table id="status">
+      <caption>
+        “t.b.c.” indicates that an article has not yet been translated to Swift<br />
+        “n/a” notes that a Swift translation would not be useful or appropriate.
+      </caption>
+      <thead>
+        <tr>
+          <th>Article</th>
+          <th>Swift Version</th>
+          <th>Last Review</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          posts.map((post) => (
+            <tr>
+              <td>
+                <a href={post.data.url} set:html={camelBreak(post.data.title)} />
+              </td>
+              <td class="version">
+                {post.data.status?.swift === "n/a" ? (
+                  <em>n/a</em>
+                ) : post.data.status?.swift === "t.b.c." ? (
+                  <strong>t.b.c.</strong>
+                ) : (
+                  post.data.status?.swift
+                )}
+              </td>
+              <td set:html={lastReview(post)} />
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
 </Page>
