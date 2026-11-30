@@ -1,5 +1,6 @@
 import { transformationSource } from "./lib/image-transformations.ts";
 import { markdownPath, prefersMarkdown } from "./lib/markdown-negotiation.ts";
+import { MTA_STS_HOST, MTA_STS_PATH, MTA_STS_POLICY } from "./lib/mta-sts.ts";
 import { SECURITY_HEADERS } from "./lib/security-headers.ts";
 import { securityTxt } from "./lib/security-txt.ts";
 import { pageLinks, SITE_LINKS } from "./lib/site-links.ts";
@@ -15,6 +16,7 @@ import { pageLinks, SITE_LINKS } from "./lib/site-links.ts";
  * A request that prefers Markdown gets the Markdown version at the page's URL.
  * A path that matches no asset or redirect gets the 404 page.
  * Add a path to `routes` to generate its response here.
+ * Requests to `mta-sts.nshipster.com` get the MTA-STS policy or a redirect to the site from `mtaSts`.
  * `_headers` rules don't apply to responses that this Worker creates,
  * so `respond` adds the security headers and the site's `Link` header itself.
  *
@@ -151,9 +153,40 @@ async function page(request: Request, env: Env): Promise<Response> {
   return varyAccept(withHeaders(response, { Link: pageLinks(markdown) }));
 }
 
+/** Responds with a 405 status for a method other than `GET` or `HEAD`. */
+function methodNotAllowed(request: Request): Response {
+  return respond(
+    request,
+    "Method Not Allowed\n",
+    { "Content-Type": "text/plain; charset=utf-8", Allow: "GET, HEAD" },
+    405,
+  );
+}
+
+/**
+ * Responds to a request to `mta-sts.nshipster.com`,
+ * which serves the MTA-STS policy (RFC 8461) and redirects other paths to the same path on the site.
+ *
+ * RFC 8461 requires a 200 response to the policy request without redirects.
+ * The `Link` header that `respond` adds names paths on the site, so the policy response omits it.
+ * Cloudflare doesn't cache Worker responses, and the short `max-age` limits how long
+ * other caches keep a policy after a change.
+ */
+function mtaSts(request: Request): Response {
+  const url = new URL(request.url);
+  if (url.pathname !== MTA_STS_PATH) {
+    return Response.redirect(`https://nshipster.com${url.pathname}${url.search}`, 301);
+  }
+  if (request.method !== "GET" && request.method !== "HEAD") return methodNotAllowed(request);
+  return new Response(request.method === "HEAD" ? null : MTA_STS_POLICY, {
+    headers: { ...SECURITY_HEADERS, "Content-Type": "text/plain", "Cache-Control": "public, max-age=300" },
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(request.url);
+    const { hostname, pathname } = new URL(request.url);
+    if (hostname === MTA_STS_HOST) return mtaSts(request);
     const handler = routes[pathname];
     if (!handler) {
       // Cloudflare handles `/cdn-cgi/image/` URLs before they reach the Worker,
@@ -163,14 +196,7 @@ export default {
       const response = await env.ASSETS.fetch(new Request(new URL(source, request.url), request));
       return response.status === 404 ? notFound(request, env) : response;
     }
-    if (request.method !== "GET" && request.method !== "HEAD") {
-      return respond(
-        request,
-        "Method Not Allowed\n",
-        { "Content-Type": "text/plain; charset=utf-8", Allow: "GET, HEAD" },
-        405,
-      );
-    }
+    if (request.method !== "GET" && request.method !== "HEAD") return methodNotAllowed(request);
     return handler(request);
   },
 };

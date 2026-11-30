@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { MTA_STS_POLICY } from "../../src/lib/mta-sts.ts";
 import { SECURITY_HEADERS } from "../../src/lib/security-headers.ts";
 import { pageLinks, SITE_LINKS } from "../../src/lib/site-links.ts";
 import worker, { type Env } from "../../src/worker.ts";
@@ -251,5 +252,63 @@ describe("worker", () => {
     expect(response.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
     expect(response.headers.get("Cache-Control")).toBe("public, max-age=0, must-revalidate");
     expect(await response.text()).toBe("Not Found\n");
+  });
+});
+
+describe("worker on mta-sts.nshipster.com", () => {
+  const fetchMtaSts = (pathname: string, init?: RequestInit) =>
+    // Concatenating keeps a path that starts with `//` on this host, which `new URL(pathname, base)` wouldn't.
+    worker.fetch(new Request(`https://mta-sts.nshipster.com${pathname}`, init), env);
+
+  it("serves the MTA-STS policy with CRLF line endings", async () => {
+    const response = await fetchMtaSts("/.well-known/mta-sts.txt");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("text/plain");
+    expect(response.headers.get("Location")).toBeNull();
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+      expect(response.headers.get(name), name).toBe(value);
+    }
+    const expected =
+      "version: STSv1\r\n" +
+      "mode: enforce\r\n" +
+      "mx: aspmx.l.google.com\r\n" +
+      "mx: *.aspmx.l.google.com\r\n" +
+      "max_age: 86400\r\n";
+    expect(MTA_STS_POLICY).toBe(expected);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(new TextEncoder().encode(expected));
+  });
+
+  it("answers HEAD requests for the policy without a body and rejects other methods", async () => {
+    const head = await fetchMtaSts("/.well-known/mta-sts.txt", { method: "HEAD" });
+    expect(head.status).toBe(200);
+    expect(head.headers.get("Content-Type")).toBe("text/plain");
+    expect(await head.text()).toBe("");
+
+    const post = await fetchMtaSts("/.well-known/mta-sts.txt", { method: "POST" });
+    expect(post.status).toBe(405);
+    expect(post.headers.get("Allow")).toBe("GET, HEAD");
+  });
+
+  it("redirects other paths to the same path on the site", async () => {
+    for (const [pathname, location] of [
+      ["/", "https://nshipster.com/"],
+      ["/nscache?x=1", "https://nshipster.com/nscache?x=1"],
+      ["/.well-known/security.txt", "https://nshipster.com/.well-known/security.txt"],
+      ["//example.com", "https://nshipster.com//example.com"],
+    ]) {
+      const response = await fetchMtaSts(pathname);
+      expect(response.status, pathname).toBe(301);
+      expect(response.headers.get("Location"), pathname).toBe(location);
+    }
+  });
+
+  it("leaves the policy path on nshipster.com to the static assets", async () => {
+    const response = await fetchWorker("/.well-known/mta-sts.txt");
+    expect(response.status).toBe(404);
+    expect(await response.text()).toBe(NOT_FOUND_PAGE);
+
+    const page = await fetchWorker("/nscache");
+    expect(page.status).toBe(200);
+    expect(await page.text()).toBe(PAGE);
   });
 });
