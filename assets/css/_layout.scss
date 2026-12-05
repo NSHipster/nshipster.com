@@ -67,6 +67,17 @@ tbody td {
   padding: 0.75em 0;
 }
 
+// A word breaks only where it can't fit its fixed-width column.
+// This doesn't change the widths of columns that tables size to their content.
+td {
+  overflow-wrap: break-word;
+}
+
+// Narrow screens let this container scroll a table that can't fit (see `media-queries/width`).
+.table-scroll {
+  display: contents;
+}
+
 tbody tr:last-of-type td {
   border-bottom: none;
 }
@@ -479,6 +490,12 @@ article.author {
 
       td {
         padding: 1em;
+
+        // Lists in cells keep their indent but not the right padding of lists in the text.
+        ul,
+        ol {
+          padding-right: 0;
+        }
       }
 
       table {
@@ -732,7 +749,6 @@ article.author {
 }
 
 table#status {
-  table-layout: fixed;
   margin-top: 2em;
 
   caption {

@@ -4,7 +4,8 @@
   }
 }
 
-#bagua + p ruby:last-of-type {
+// Tables are in a `.table-scroll` container, except where a page doesn't add one.
+:is(#bagua, .table-scroll:has(> #bagua)) + p ruby:last-of-type {
   ruby-position: under;
 }
 

@@ -36,6 +36,24 @@ describe("article rendering", () => {
     await expect(html).toMatchFileSnapshot(snapshot("raw-liquid"));
   });
 
+  it("puts tables in scroll containers and keeps sibling selectors in styles", async () => {
+    const source = [
+      "### Errors",
+      "",
+      "| Code | Description |",
+      "| ---- | ----------- |",
+      "| 1    | <table><tr><td>Nested</td></tr></table> |",
+      "",
+      '<style type="text/css">',
+      "h3 + table thead { display: none; }",
+      "</style>",
+    ].join("\n");
+    const { html } = await render(source);
+    expect(html).toMatch(/<div class="table-scroll"><table>\s*<thead>/);
+    expect(html.match(/table-scroll"/g)).toHaveLength(1);
+    expect(html).toContain("h3 + .table-scroll > table thead { display: none; }");
+  });
+
   it("keeps text after an inline Liquid comment", async () => {
     const source = [
       "{% comment %}Inline comment{% endcomment %}Text after the comment.",
