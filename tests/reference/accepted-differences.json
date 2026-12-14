@@ -162,6 +162,10 @@
       "reason": "The article is retired, so it is no longer indexed."
     },
     {
+      "difference": "/cocoapods/: robots noindex,nofollow differs from undefined",
+      "reason": "The article is retired, so it is no longer indexed."
+    },
+    {
       "difference": "/contact-tracing/: robots noindex,nofollow differs from undefined",
       "reason": "The article is retired, so it is no longer indexed."
     },
@@ -234,7 +238,7 @@
       "reason": "The article is retired, so it is no longer indexed."
     },
     {
-      "difference": "Sitemap URLs are missing: https://nshipster.com/contact-tracing/, https://nshipster.com/xcplayground/, https://nshipster.com/ibinspectable-ibdesignable/, https://nshipster.com/apple-pay/, https://nshipster.com/watchkit/, https://nshipster.com/swift-system-version-checking/, https://nshipster.com/swift-default-protocol-implementations/, https://nshipster.com/xcode-plugins/, https://nshipster.com/multipeer-connectivity/, https://nshipster.com/objective-c-documentation/, https://nshipster.com/uimenucontroller/, https://nshipster.com/uuid-udid-unique-identifier/, https://nshipster.com/unit-testing/, https://nshipster.com/nslinguistictagger/, https://nshipster.com/addressbookui/",
+      "difference": "Sitemap URLs are missing: https://nshipster.com/contact-tracing/, https://nshipster.com/xcplayground/, https://nshipster.com/ibinspectable-ibdesignable/, https://nshipster.com/apple-pay/, https://nshipster.com/watchkit/, https://nshipster.com/swift-system-version-checking/, https://nshipster.com/swift-default-protocol-implementations/, https://nshipster.com/cocoapods/, https://nshipster.com/xcode-plugins/, https://nshipster.com/multipeer-connectivity/, https://nshipster.com/objective-c-documentation/, https://nshipster.com/uimenucontroller/, https://nshipster.com/uuid-udid-unique-identifier/, https://nshipster.com/unit-testing/, https://nshipster.com/nslinguistictagger/, https://nshipster.com/addressbookui/",
       "reason": "Retired articles are no longer listed in the sitemap."
     },
     {
